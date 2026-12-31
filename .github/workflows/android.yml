@@ -24,18 +24,24 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Find and build Android project
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build Android project
         env:
           API_KEY: ${{ secrets.STREAMX_YOUTUBE_API_KEY }}
         run: |
-          GRADLEW=$(find project -name gradlew -type f | head -n 1)
-          if [ -z "$GRADLEW" ]; then
-            echo "Gradle wrapper not found"
+          PROJECT_DIR=$(find project -name settings.gradle -o -name settings.gradle.kts | head -n 1 | xargs dirname)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Android project settings file not found"
             exit 1
           fi
-          cd "$(dirname "$GRADLEW")"
-          chmod +x gradlew
-          ./gradlew assembleDebug -PSTREAMX_YOUTUBE_API_KEY="$API_KEY"
+
+          cd "$PROJECT_DIR"
+          gradle assembleDebug -PSTREAMX_YOUTUBE_API_KEY="$API_KEY"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
